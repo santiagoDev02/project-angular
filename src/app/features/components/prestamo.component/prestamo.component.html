@@ -1,0 +1,280 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Gestión Préstamos</h1>
+    <div class="page-breadcrumb">Préstamos <span>·</span> {{ totalElementos() }} registro(s)</div>
+  </div>
+  <button class="btn btn-primary d-flex align-items-center gap-2" (click)="abrirModalNuevo()">
+    <i class="bi bi-plus-lg"></i> Nuevo Préstamo
+  </button>
+</div>
+
+<div class="app-card mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label">Fecha Inicio</label>
+      <input type="date" class="form-control" [(ngModel)]="filtro.fini" (ngModelChange)="buscar()">
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label">Fecha Fin</label>
+      <input type="date" class="form-control" [(ngModel)]="filtro.ffin" (ngModelChange)="buscar()">
+    </div>
+    <div class="col-lg-4">
+      <label class="form-label">Estudiante</label>
+      <div class="input-icon">
+        <i class="bi bi-search"></i>
+        <input type="text" class="form-control" placeholder="Nombre y apellido, luego Enter..."
+          [(ngModel)]="filtro.estudiante" (keyup.enter)="buscar()">
+      </div>
+    </div>
+    <div class="col-lg-4 d-flex justify-content-lg-end">
+      <div class="segmented" role="group" aria-label="Estado">
+        <input type="radio" class="btn-check" name="estadoPrestamo" id="activosPrestamo" value="1" [(ngModel)]="filtro.estado" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="activosPrestamo">Activos</label>
+        <input type="radio" class="btn-check" name="estadoPrestamo" id="bajasPrestamo" value="0" [(ngModel)]="filtro.estado" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="bajasPrestamo">Bajas</label>
+        <input type="radio" class="btn-check" name="estadoPrestamo" id="todosPrestamo" value="T" [(ngModel)]="filtro.estado" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="todosPrestamo">Todos</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th class="ps-4" style="width: 48px;">#</th>
+          <th>CodPres.</th>
+          <th>Fecha</th>
+          <th>Estudiante</th>
+          <th>F. Inicio</th>
+          <th>F. Fin</th>
+          <th>Tipo Pres.</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center" title="Eliminar">B</th>
+          <th class="text-center pe-4" title="Comprobante">V</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (prestamo of listaPrestamos(); track prestamo.codp) {
+          <tr role="button" (click)="seleccionarPrestamo(prestamo)" [class.fila-seleccionada]="prestamoSeleccionado()?.codp === prestamo.codp">
+            <td class="ps-4">
+              <input class="form-check-input" type="radio" name="prestamoSeleccionado" [checked]="prestamoSeleccionado()?.codp === prestamo.codp">
+            </td>
+            <td class="fw-semibold">{{ prestamo.codp }}</td>
+            <td>{{ prestamo.fecha }}</td>
+            <td>{{ prestamo.estudiante }}</td>
+            <td>{{ prestamo.fini }}</td>
+            <td>{{ prestamo.ffin }}</td>
+            <td>{{ textoTipo(prestamo.tipopres) }}</td>
+            <td class="text-center">
+              @if (prestamo.estado === 1) {
+                <span class="badge-soft success"><i class="bi bi-hand-thumbs-up-fill"></i></span>
+              } @else {
+                <span class="badge-soft danger"><i class="bi bi-hand-thumbs-down-fill"></i></span>
+              }
+            </td>
+            <td class="text-center">
+              @if (prestamo.estado === 1) {
+                <button class="btn-icon icon-danger" title="Eliminar" (click)="$event.stopPropagation(); eliminarDesdeBoton(prestamo)">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              }
+            </td>
+            <td class="text-center pe-4">
+              <button class="btn-icon" title="Comprobante" (click)="$event.stopPropagation(); verComprobante(prestamo.codp)">
+                <i class="bi bi-printer"></i>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="10" class="text-center py-5 text-muted"><i class="bi bi-journal-arrow-up d-block fs-2 mb-2"></i>No se encontraron préstamos.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (totalPaginas() > 1) {
+    <div class="d-flex justify-content-between align-items-center px-4 py-3 border-top">
+      <small class="text-muted">Página {{ paginaActual() + 1 }} de {{ totalPaginas() }}</small>
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" [class.disabled]="paginaActual() === 0">
+          <button class="page-link" (click)="irAPagina(paginaActual() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+        </li>
+        @for (pagina of paginas(); track pagina) {
+          <li class="page-item" [class.active]="pagina === paginaActual()">
+            <button class="page-link" (click)="irAPagina(pagina)">{{ pagina + 1 }}</button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() >= totalPaginas() - 1">
+          <button class="page-link" (click)="irAPagina(paginaActual() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+        </li>
+      </ul>
+    </div>
+  }
+</div>
+
+<div class="seccion-titulo">Detalle de préstamo</div>
+
+<div class="app-card p-0 overflow-hidden mx-auto" style="max-width: 680px;">
+  <table class="table align-middle">
+    <thead>
+      <tr>
+        <th class="ps-4">Cod.Inv.</th>
+        <th>Título Ejemplar</th>
+        <th class="text-center pe-4">Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of detalle(); track item.codinv) {
+        <tr>
+          <td class="ps-4 fw-semibold">{{ item.codinv }}</td>
+          <td>{{ item.titulo }}</td>
+          <td class="text-center pe-4">
+            @if (item.estado === 1) {
+              <span class="badge-soft danger"><i class="bi bi-box-arrow-up-right"></i> Prestado</span>
+            } @else {
+              <span class="badge-soft success"><i class="bi bi-box-arrow-in-down-left"></i> Devuelto</span>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="3" class="text-center py-4 text-muted">Seleccione un préstamo para ver su detalle.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (modalNuevo()) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Nuevo Préstamo..</h5>
+          <button type="button" class="btn-close" (click)="cerrarModal()"></button>
+        </div>
+        <div class="modal-body">
+          <form [formGroup]="form">
+            <div class="row g-3">
+              <div class="col-sm-4">
+                <label class="form-label">Fecha *</label>
+                <input type="date" class="form-control" formControlName="fecha">
+              </div>
+              <div class="col-sm-4">
+                <label class="form-label">Fecha Inicio *</label>
+                <input type="date" class="form-control" formControlName="fini">
+              </div>
+              <div class="col-sm-4">
+                <label class="form-label">Fecha Fin *</label>
+                <input type="date" class="form-control" formControlName="ffin"
+                  [class.is-invalid]="form.controls.ffin.invalid && form.controls.ffin.touched">
+              </div>
+              <div class="col-sm-5">
+                <label class="form-label d-block">Tipo Préstamo *</label>
+                <div class="segmented w-100">
+                  <input class="btn-check" type="radio" formControlName="tipopres" id="tipoSala" [value]="2">
+                  <label class="btn btn-sm flex-fill" for="tipoSala">En Sala</label>
+                  <input class="btn-check" type="radio" formControlName="tipopres" id="tipoDomicilio" [value]="1">
+                  <label class="btn btn-sm flex-fill" for="tipoDomicilio">Domicilio</label>
+                </div>
+              </div>
+              <div class="col-sm-7">
+                <label class="form-label">Estudiante *</label>
+                <div class="d-flex gap-2">
+                  <input type="text" class="form-control form-control-sm" style="max-width: 140px;" placeholder="Buscar..."
+                    [(ngModel)]="filtroEstudiante" [ngModelOptions]="{ standalone: true }" (keyup.enter)="buscarEstudiantes()">
+                  <select class="form-select form-select-sm" formControlName="ci"
+                    [class.is-invalid]="form.controls.ci.invalid && form.controls.ci.touched">
+                    <option [ngValue]="null" disabled>Seleccionar Estudiante</option>
+                    @for (estudiante of estudiantes(); track estudiante.ci) {
+                      <option [ngValue]="estudiante.ci">{{ estudiante.nombre }} (CI {{ estudiante.ci }})</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="lista-box" formArrayName="ejemplares">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label mb-0">Detalle ejemplares *</label>
+                    <button type="button" class="btn btn-soft btn-sm" (click)="agregarEjemplar()">
+                      <i class="bi bi-plus-circle"></i> Agregar
+                    </button>
+                  </div>
+                  @for (control of ejemplaresArray.controls; track $index) {
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                      <span class="text-muted small" style="width: 22px;">{{ $index + 1 }}</span>
+                      <select class="form-select form-select-sm" [formControlName]="$index"
+                        [class.is-invalid]="control.invalid && control.touched">
+                        <option [ngValue]="null" disabled>Seleccionar ejemplar libre..</option>
+                        @for (ejemplar of libresParaFila($index); track ejemplar.codinv) {
+                          <option [ngValue]="ejemplar.codinv">{{ ejemplar.codinv }} - {{ ejemplar.titulo }}</option>
+                        }
+                      </select>
+                      <button type="button" class="btn-icon icon-danger" (click)="quitarEjemplar($index)" title="Quitar ejemplar">
+                        <i class="bi bi-x-circle"></i>
+                      </button>
+                    </div>
+                  } @empty {
+                    <small class="text-muted">Sin ejemplares. Use "Agregar".</small>
+                  }
+                  @if (ejemplaresLibres().length === 0) {
+                    <small class="text-muted d-block mt-1">No hay ejemplares libres en este momento.</small>
+                  }
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" (click)="guardar()">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (comprobante(); as prestamo) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Comprobante de Préstamo..</h5>
+          <button type="button" class="btn-close" (click)="cerrarComprobante()"></button>
+        </div>
+        <div class="modal-body">
+          <div id="areaImpresionPrestamo">
+            <h3 class="fs-5 fw-semibold mb-1" style="margin-top: 0;">Préstamo N° {{ prestamo.codp }}</h3>
+            <small class="text-muted">Registrado por {{ prestamo.login }}</small>
+            <table class="table table-sm mt-3 detalle">
+              <tbody>
+                <tr><th>Estudiante</th><td>{{ prestamo.estudiante }} (CI {{ prestamo.ci }})</td></tr>
+                <tr><th>Fecha</th><td>{{ prestamo.fecha }}</td></tr>
+                <tr><th>Fecha Inicio</th><td>{{ prestamo.fini }}</td></tr>
+                <tr><th>Fecha Fin</th><td>{{ prestamo.ffin }}</td></tr>
+                <tr><th>Tipo</th><td>{{ textoTipo(prestamo.tipopres) }}</td></tr>
+                <tr><th>Estado</th><td>{{ prestamo.estado === 1 ? 'Activo' : 'Anulado' }}</td></tr>
+              </tbody>
+            </table>
+            <table class="table table-sm">
+              <thead><tr><th>Cod.Inv.</th><th>Título</th><th>Estado</th></tr></thead>
+              <tbody>
+                @for (item of prestamo.detalle ?? []; track item.codinv) {
+                  <tr><td>{{ item.codinv }}</td><td>{{ item.titulo }}</td><td>{{ item.estado === 1 ? 'Prestado' : 'Devuelto' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarComprobante()">Cerrar</button>
+          <button type="button" class="btn btn-primary" (click)="imprimir()"><i class="bi bi-printer me-1"></i> Imprimir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmacion(); as dialogo) {
+  <app-confirmacion [mensaje]="dialogo.mensaje" (aceptar)="aceptarConfirmacion()" (cancelar)="cancelarConfirmacion()" />
+}

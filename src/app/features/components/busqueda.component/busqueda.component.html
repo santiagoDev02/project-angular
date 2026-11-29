@@ -1,0 +1,102 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Búsqueda de Ejemplares Digitales</h1>
+    <div class="page-breadcrumb">Todos los parámetros son opcionales</div>
+  </div>
+</div>
+
+<div class="app-card mb-4">
+  <h2 class="fs-6 fw-semibold mb-3">Buscar ejemplares por:</h2>
+  <div class="row g-3 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label">Título</label>
+      <div class="input-icon">
+        <i class="bi bi-book"></i>
+        <input type="text" class="form-control" placeholder="Título del ejemplar" [(ngModel)]="titulo" (keyup.enter)="buscar()">
+      </div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Autor</label>
+      <div class="input-icon">
+        <i class="bi bi-person"></i>
+        <input type="text" class="form-control" placeholder="Nombre o apellido del autor" [(ngModel)]="autor" (keyup.enter)="buscar()">
+      </div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Áreas</label>
+      <select class="form-select" [(ngModel)]="areaFiltro" (ngModelChange)="buscar()">
+        <option [ngValue]="0">Seleccionar una Área ..</option>
+        @for (area of areas(); track area.coda) {
+          <option [ngValue]="area.coda">{{ area.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Editoriales</label>
+      <select class="form-select" [(ngModel)]="editorialFiltro" (ngModelChange)="buscar()">
+        <option [ngValue]="0">Seleccionar una Editorial ..</option>
+        @for (editorial of editoriales(); track editorial.code) {
+          <option [ngValue]="editorial.code">{{ editorial.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Tipos</label>
+      <select class="form-select" [(ngModel)]="tipoFiltro" (ngModelChange)="buscar()">
+        <option [ngValue]="0">Seleccionar un Tipo ..</option>
+        @for (tipo of tipos(); track tipo.codtipo) {
+          <option [ngValue]="tipo.codtipo">{{ tipo.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 d-flex justify-content-end gap-2">
+      <button class="btn btn-soft" (click)="limpiar()">Limpiar</button>
+      <button class="btn btn-primary" (click)="buscar()"><i class="bi bi-search me-1"></i> Buscar</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-card p-0 overflow-hidden">
+  <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+    <h2 class="fs-6 fw-semibold mb-0">Resultados de búsqueda</h2>
+    <span class="badge-soft muted">{{ totalElementos() }} encontrado(s)</span>
+  </div>
+  <ul class="resultados">
+    @for (texto of resultados(); track texto.codt; let i = $index) {
+      <li>
+        <a [routerLink]="['/busqueda', texto.codt]" class="resultado">
+          <span class="numero">{{ paginaActual() * 15 + i + 1 }}</span>
+          <span class="flex-grow-1 min-w-0">
+            <span class="d-block fw-semibold titulo">{{ texto.titulo }}</span>
+            <small class="text-muted d-block">
+              {{ autores(texto) }} · {{ texto.editorial.nombre }} · {{ texto.fechapub ?? 'Sin fecha' }} · {{ texto.area.nombre }} · {{ tiposTexto(texto) }}
+            </small>
+          </span>
+          <i class="bi bi-file-earmark-pdf fs-4 text-danger"></i>
+        </a>
+      </li>
+    } @empty {
+      <li class="text-center py-5 text-muted">
+        <i class="bi bi-search d-block fs-2 mb-2"></i>
+        No se encontraron ejemplares digitales.
+      </li>
+    }
+  </ul>
+  @if (totalPaginas() > 1) {
+    <div class="d-flex justify-content-center px-4 py-3 border-top">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" [class.disabled]="paginaActual() === 0">
+          <button class="page-link" (click)="irAPagina(paginaActual() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+        </li>
+        @for (pagina of paginas(); track pagina) {
+          <li class="page-item" [class.active]="pagina === paginaActual()">
+            <button class="page-link" (click)="irAPagina(pagina)">{{ pagina + 1 }}</button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() >= totalPaginas() - 1">
+          <button class="page-link" (click)="irAPagina(paginaActual() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+        </li>
+      </ul>
+    </div>
+  }
+</div>

@@ -1,0 +1,14 @@
+<div class="modal fade show d-block modal-backdrop-app" tabindex="-1" style="z-index: 1060;">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 360px;">
+    <div class="modal-content text-center">
+      <div class="modal-body p-4">
+        <div class="confirm-icon"><i class="bi bi-question-lg"></i></div>
+        <p class="fw-semibold mb-0">{{ mensaje() }}</p>
+      </div>
+      <div class="modal-footer border-0 pt-0 justify-content-center">
+        <button type="button" class="btn btn-soft flex-fill" (click)="cancelar.emit()">Cancelar</button>
+        <button type="button" class="btn btn-primary flex-fill" (click)="aceptar.emit()">Aceptar</button>
+      </div>
+    </div>
+  </div>
+</div>

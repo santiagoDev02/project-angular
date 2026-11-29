@@ -1,0 +1,403 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Gestión Usuarios</h1>
+    <div class="page-breadcrumb">Personas <span>·</span> {{ totalElementos() }} registro(s)</div>
+  </div>
+  <button class="btn btn-primary d-flex align-items-center gap-2" (click)="abrirModalNuevo()">
+    <i class="bi bi-plus-lg"></i> Nuevo Personal
+  </button>
+</div>
+
+<div class="app-card mb-4">
+  <div class="row g-3 align-items-end">
+
+    <div class="col-lg-5">
+      <label class="form-label">Filtro</label>
+      <div class="input-icon">
+        <i class="bi bi-search"></i>
+        <input type="text" class="form-control" placeholder="Nombre y apellidos, luego Enter..."
+          [(ngModel)]="filtroTexto" (keyup.enter)="buscarPersonas()">
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+      <label class="form-label">Tipo Personal</label>
+      <select class="form-select" [(ngModel)]="tipoPersonalFiltro" (ngModelChange)="buscarPersonas()">
+        <option value="T">Todos</option>
+        <option value="A">Administrativo</option>
+        <option value="P">Público</option>
+      </select>
+    </div>
+
+    <div class="col-sm-6 col-lg-4 d-flex justify-content-lg-end">
+      <div class="segmented" role="group" aria-label="Estado">
+        <input type="radio" class="btn-check" name="estadoFiltro" id="activos" value="1" [(ngModel)]="estadoFiltro" (ngModelChange)="buscarPersonas()">
+        <label class="btn btn-sm" for="activos">Activos</label>
+
+        <input type="radio" class="btn-check" name="estadoFiltro" id="bajas" value="0" [(ngModel)]="estadoFiltro" (ngModelChange)="buscarPersonas()">
+        <label class="btn btn-sm" for="bajas">Bajas</label>
+
+        <input type="radio" class="btn-check" name="estadoFiltro" id="todos" value="T" [(ngModel)]="estadoFiltro" (ngModelChange)="buscarPersonas()">
+        <label class="btn btn-sm" for="todos">Todos</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th class="ps-4">Foto</th>
+          <th>Apellidos y Nombres</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center" title="Modificar">M</th>
+          <th class="text-center" title="Eliminar">B</th>
+          <th class="text-center" title="Habilitar">H</th>
+          <th class="text-center" title="Ver / Imprimir">V</th>
+          <th class="text-center pe-4" title="Datos de acceso">K</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (persona of listaPersonas(); track persona.codper) {
+          <tr>
+
+            <td class="ps-4">
+              <img [src]="urlFoto(persona.foto)" (error)="fotoPorDefecto($event)" alt="Foto" class="avatar">
+            </td>
+            <td>
+              <div class="fw-semibold">{{ persona.ap }} {{ persona.am }} {{ persona.nombre }}</div>
+              <small class="text-muted">
+                {{ persona.tipoper === 'A' ? 'Administrativo' : 'Público' }}
+                @if (persona.datos?.ci) { · CI {{ persona.datos?.ci }} }
+              </small>
+            </td>
+
+            <td class="text-center">
+              @if (persona.estado === 1) {
+                <span class="badge-soft success"><i class="bi bi-hand-thumbs-up-fill"></i> Activo</span>
+              } @else {
+                <span class="badge-soft danger"><i class="bi bi-hand-thumbs-down-fill"></i> Baja</span>
+              }
+            </td>
+
+            <td class="text-center">
+              <button class="btn-icon icon-primary" title="Modificar" (click)="abrirModalModificar(persona.codper)">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+            </td>
+
+            <td class="text-center">
+              @if (persona.estado === 1) {
+                <button class="btn-icon icon-danger" title="Eliminar" (click)="eliminarDesdeBoton(persona)">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              }
+            </td>
+
+            <td class="text-center">
+              @if (persona.estado === 0) {
+                <button class="btn-icon icon-primary" title="Habilitar" (click)="habilitarDesdeBoton(persona)">
+                  <i class="bi bi-arrow-clockwise"></i>
+                </button>
+              }
+            </td>
+
+            <td class="text-center">
+              <button class="btn-icon" title="Ver / Imprimir" (click)="verPersona(persona.codper)">
+                <i class="bi bi-printer"></i>
+              </button>
+            </td>
+
+            <td class="text-center pe-4">
+              @if (persona.login) {
+                <button class="btn-icon icon-success" [title]="'Modificar acceso de ' + persona.login" (click)="abrirAcceso(persona)">
+                  <i class="bi bi-lock-fill"></i>
+                </button>
+              } @else {
+                <button class="btn-icon icon-off" title="Asignar datos de acceso" (click)="abrirAcceso(persona)">
+                  <i class="bi bi-unlock"></i>
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">
+              <i class="bi bi-people d-block fs-2 mb-2"></i>
+              No se encontraron registros.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (totalPaginas() > 1) {
+    <div class="d-flex justify-content-between align-items-center px-4 py-3 border-top">
+      <small class="text-muted">Página {{ paginaActual() + 1 }} de {{ totalPaginas() }}</small>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item" [class.disabled]="paginaActual() === 0">
+            <button class="page-link" (click)="irAPagina(paginaActual() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+          </li>
+          @for (pagina of paginas(); track pagina) {
+            <li class="page-item" [class.active]="pagina === paginaActual()">
+              <button class="page-link" (click)="irAPagina(pagina)">{{ pagina + 1 }}</button>
+            </li>
+          }
+          <li class="page-item" [class.disabled]="paginaActual() >= totalPaginas() - 1">
+            <button class="page-link" (click)="irAPagina(paginaActual() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  }
+</div>
+
+@if (modoModal()) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title">{{ modoModal() === 'nuevo' ? 'Adicionar Nueva Persona..' : 'Modificar Datos de la Persona..' }}</h5>
+            <small class="text-muted">Los campos con * son obligatorios</small>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <form [formGroup]="personaForm">
+
+            <div class="d-flex align-items-center gap-3 mb-4">
+              <img [src]="vistaPreviaFoto()" (error)="fotoPorDefecto($event)" alt="Foto" class="avatar avatar-lg">
+              <div class="flex-grow-1 min-w-0">
+                <label class="form-label mb-1">Foto</label>
+                <div class="d-flex gap-2">
+                  <input type="text" class="form-control form-control-sm" [value]="nombreFoto()" readonly>
+                  <input #inputFoto type="file" accept="image/*" class="d-none" (change)="seleccionarFoto($event)">
+                  <button type="button" class="btn btn-soft btn-sm text-nowrap" (click)="inputFoto.click()">
+                    <i class="bi bi-upload me-1"></i> Browse
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-3">
+
+              <div class="col-sm-6">
+                <label class="form-label">Cédula</label>
+                <input type="text" class="form-control" formControlName="ci"
+                  [class.is-invalid]="personaForm.get('ci')?.invalid && personaForm.get('ci')?.touched">
+                <div class="invalid-feedback">Solo números</div>
+              </div>
+
+              <div class="col-sm-6">
+                <label class="form-label">Nombre *</label>
+                <input type="text" class="form-control" formControlName="nombre" maxlength="60"
+                  [class.is-invalid]="personaForm.get('nombre')?.invalid && personaForm.get('nombre')?.touched">
+                <div class="invalid-feedback">El nombre es obligatorio</div>
+              </div>
+
+              <div class="col-sm-6">
+                <label class="form-label">Ap. Paterno</label>
+                <input type="text" class="form-control" formControlName="ap" maxlength="40">
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label">Ap. Materno</label>
+                <input type="text" class="form-control" formControlName="am" maxlength="40">
+              </div>
+
+              <div class="col-sm-6">
+                <label class="form-label d-block">Género *</label>
+                <div class="segmented w-100">
+                  <input class="btn-check" type="radio" formControlName="genero" id="genM" value="M">
+                  <label class="btn btn-sm flex-fill" for="genM">Masculino</label>
+                  <input class="btn-check" type="radio" formControlName="genero" id="genF" value="F">
+                  <label class="btn btn-sm flex-fill" for="genF">Femenino</label>
+                </div>
+              </div>
+
+              <div class="col-sm-6">
+                <label class="form-label">Tipo Personal *</label>
+                <select class="form-select" formControlName="tipoper">
+                  <option value="A">Administrativo</option>
+                  <option value="P">Público</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="phones mt-4" formArrayName="telefonos">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label mb-0">Número Telefónico</label>
+                <button type="button" class="btn btn-soft btn-sm" (click)="agregarTelefono()" title="Añadir Teléfono">
+                  <i class="bi bi-plus-lg"></i> Agregar
+                </button>
+              </div>
+
+              @for (tel of telefonosArray.controls; track $index) {
+                <div [formGroupName]="$index" class="d-flex gap-2 mb-2">
+                  <div class="input-icon flex-grow-1">
+                    <i class="bi bi-telephone"></i>
+                    <input type="text" class="form-control" formControlName="numero" placeholder="Ej: 71234567" maxlength="20">
+                  </div>
+                  @if (telefonosArray.length > 1) {
+                    <button type="button" class="btn-icon icon-danger align-self-center" (click)="eliminarTelefono($index)" title="Quitar">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarModalPersona()">Cancelar</button>
+          <button type="button" class="btn btn-primary" (click)="guardarPersona()">
+            {{ modoModal() === 'nuevo' ? 'Guardar' : 'Modificar' }}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+}
+
+@if (personaVer(); as persona) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Datos de la Persona..</h5>
+          <button type="button" class="btn-close" (click)="cerrarVer()"></button>
+        </div>
+
+        <div class="modal-body">
+          <div id="areaImpresion">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <img [src]="urlFoto(persona.foto)" (error)="fotoPorDefecto($event)" alt="Foto" class="avatar avatar-xl">
+              <div>
+                <h3 class="fs-5 fw-semibold mb-1" style="margin-top: 0;">{{ persona.ap }} {{ persona.am }} {{ persona.nombre }}</h3>
+                <small class="text-muted">Código {{ persona.codper }}</small>
+              </div>
+            </div>
+            <table class="table table-sm detail-table">
+              <tbody>
+                <tr><th>Cédula</th><td>{{ persona.datos?.ci ?? 'Sin cédula' }}</td></tr>
+                <tr><th>Nombre</th><td>{{ persona.nombre }}</td></tr>
+                <tr><th>Ap. Paterno</th><td>{{ persona.ap }}</td></tr>
+                <tr><th>Ap. Materno</th><td>{{ persona.am }}</td></tr>
+                <tr><th>Género</th><td>{{ persona.genero === 'F' ? 'Femenino' : 'Masculino' }}</td></tr>
+                <tr><th>Tipo Personal</th><td>{{ persona.tipoper === 'A' ? 'Administrativo' : 'Público' }}</td></tr>
+                <tr><th>Estado</th><td>{{ persona.estado === 1 ? 'Activo' : 'Anulado' }}</td></tr>
+                <tr><th>Usuario</th><td>{{ persona.login ?? 'Sin datos de acceso' }}</td></tr>
+                <tr>
+                  <th>Teléfonos</th>
+                  <td>
+                    @for (tel of persona.telefonos ?? []; track tel.numero) {
+                      <div>{{ tel.numero }}</div>
+                    } @empty {
+                      Sin teléfonos
+                    }
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarVer()">Cerrar</button>
+          <button type="button" class="btn btn-primary" (click)="imprimir()">
+            <i class="bi bi-printer me-1"></i> Imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (personaAcceso(); as persona) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Modificar Datos de Acceso..</h5>
+          <button type="button" class="btn-close" (click)="cerrarAcceso()"></button>
+        </div>
+
+        <div class="modal-body">
+
+          <div class="d-flex align-items-center gap-3 p-3 mb-4 rounded-3 person-chip">
+            <img [src]="urlFoto(persona.foto)" (error)="fotoPorDefecto($event)" alt="Foto" class="avatar">
+            <div>
+              <div class="fw-semibold">{{ persona.nombre }} {{ persona.ap }} {{ persona.am }}</div>
+              <small class="text-muted">{{ persona.login ? 'Usuario: ' + persona.login : 'Sin datos de acceso' }}</small>
+            </div>
+          </div>
+
+          <form [formGroup]="accesoForm">
+            <div class="mb-3">
+              <label class="form-label">Nombre del Usuario</label>
+              <div class="input-icon">
+                <i class="bi bi-person"></i>
+                <input type="text" class="form-control" formControlName="username" maxlength="15"
+                  [class.is-invalid]="accesoForm.get('username')?.invalid && accesoForm.get('username')?.touched">
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Password</label>
+              <div class="input-icon">
+                <i class="bi bi-key"></i>
+                <input type="password" class="form-control" formControlName="password" autocomplete="new-password"
+                  [class.is-invalid]="accesoForm.get('password')?.invalid && accesoForm.get('password')?.touched">
+              </div>
+              @if (accesoForm.get('password')?.invalid && accesoForm.get('password')?.touched) {
+                <small class="text-danger">Mínimo 4 caracteres</small>
+              }
+            </div>
+            <div class="mb-1">
+              <label class="form-label">Repetir Password</label>
+              <div class="input-icon">
+                <i class="bi bi-key"></i>
+                <input type="password" class="form-control" formControlName="repetir" autocomplete="new-password"
+                  [class.is-invalid]="(accesoForm.hasError('noCoinciden') || accesoForm.get('repetir')?.invalid) && accesoForm.get('repetir')?.touched">
+              </div>
+              @if (accesoForm.hasError('noCoinciden') && accesoForm.get('repetir')?.touched) {
+                <small class="text-danger">Los passwords no coinciden</small>
+              }
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarAcceso()">Cancelar</button>
+          <button type="button" class="btn btn-primary" (click)="guardarAcceso()">
+            {{ persona.login ? 'Modificar' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmacion(); as dialogo) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1" style="z-index: 1060;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 360px;">
+      <div class="modal-content text-center">
+        <div class="modal-body p-4">
+          <div class="confirm-icon"><i class="bi bi-question-lg"></i></div>
+          <p class="fw-semibold mb-0">{{ dialogo.mensaje }}</p>
+        </div>
+        <div class="modal-footer border-0 pt-0 justify-content-center">
+          <button type="button" class="btn btn-soft flex-fill" (click)="cancelarConfirmacion()">Cancelar</button>
+          <button type="button" class="btn btn-primary flex-fill" (click)="aceptarConfirmacion()">Aceptar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

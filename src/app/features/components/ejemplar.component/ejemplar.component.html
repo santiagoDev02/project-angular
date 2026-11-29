@@ -1,0 +1,243 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Gestión Ejemplares</h1>
+    <div class="page-breadcrumb">Seleccione un texto para gestionar sus ejemplares</div>
+  </div>
+</div>
+
+<div class="app-card mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-lg-6">
+      <label class="form-label">Filtro</label>
+      <div class="input-icon">
+        <i class="bi bi-search"></i>
+        <input type="text" class="form-control" placeholder="Título o autor, luego Enter..."
+          [(ngModel)]="filtroTexto" (keyup.enter)="buscarTextos()">
+      </div>
+    </div>
+    <div class="col-sm-4 col-lg-2">
+      <label class="form-label">Editorial</label>
+      <select class="form-select" [(ngModel)]="editorialFiltro" (ngModelChange)="buscarTextos()">
+        <option [ngValue]="0">Todas</option>
+        @for (editorial of editoriales(); track editorial.code) {
+          <option [ngValue]="editorial.code">{{ editorial.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-sm-4 col-lg-2">
+      <label class="form-label">Áreas</label>
+      <select class="form-select" [(ngModel)]="areaFiltro" (ngModelChange)="buscarTextos()">
+        <option [ngValue]="0">Todas</option>
+        @for (area of areas(); track area.coda) {
+          <option [ngValue]="area.coda">{{ area.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-sm-4 col-lg-2">
+      <label class="form-label">Tipos</label>
+      <select class="form-select" [(ngModel)]="tipoFiltro" (ngModelChange)="buscarTextos()">
+        <option [ngValue]="0">Todos</option>
+        @for (tipo of tipos(); track tipo.codtipo) {
+          <option [ngValue]="tipo.codtipo">{{ tipo.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 d-flex justify-content-end">
+      <div class="segmented" role="group" aria-label="Estado de textos">
+        <input type="radio" class="btn-check" name="estadoTextoEj" id="activosTextoEj" value="1" [(ngModel)]="estadoTextoFiltro" (ngModelChange)="buscarTextos()">
+        <label class="btn btn-sm" for="activosTextoEj">Activos</label>
+        <input type="radio" class="btn-check" name="estadoTextoEj" id="bajasTextoEj" value="0" [(ngModel)]="estadoTextoFiltro" (ngModelChange)="buscarTextos()">
+        <label class="btn btn-sm" for="bajasTextoEj">Bajas</label>
+        <input type="radio" class="btn-check" name="estadoTextoEj" id="todosTextoEj" value="T" [(ngModel)]="estadoTextoFiltro" (ngModelChange)="buscarTextos()">
+        <label class="btn btn-sm" for="todosTextoEj">Todos</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th class="ps-4" style="width: 48px;">#</th>
+          <th>Título</th>
+          <th>Área</th>
+          <th>Editorial</th>
+          <th>Tipos</th>
+          <th class="text-center pe-4">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (texto of listaTextos(); track texto.codt) {
+          <tr role="button" (click)="seleccionarTexto(texto)" [class.fila-seleccionada]="textoSeleccionado()?.codt === texto.codt">
+            <td class="ps-4">
+              <input class="form-check-input" type="radio" name="textoSeleccionado" [checked]="textoSeleccionado()?.codt === texto.codt">
+            </td>
+            <td class="fw-semibold">{{ texto.titulo }}</td>
+            <td>{{ texto.area.nombre }}</td>
+            <td>{{ texto.editorial.nombre }}</td>
+            <td>{{ nombresTipos(texto) }}</td>
+            <td class="text-center pe-4">
+              @if (texto.estado === 1) {
+                <span class="badge-soft success"><i class="bi bi-hand-thumbs-up-fill"></i></span>
+              } @else {
+                <span class="badge-soft danger"><i class="bi bi-hand-thumbs-down-fill"></i></span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="text-center py-5 text-muted">No se encontraron textos.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (totalPaginasTextos() > 1) {
+    <div class="d-flex justify-content-center px-4 py-3 border-top">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" [class.disabled]="paginaTextos() === 0">
+          <button class="page-link" (click)="irAPaginaTextos(paginaTextos() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+        </li>
+        @for (pagina of paginasTextos(); track pagina) {
+          <li class="page-item" [class.active]="pagina === paginaTextos()">
+            <button class="page-link" (click)="irAPaginaTextos(pagina)">{{ pagina + 1 }}</button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaTextos() >= totalPaginasTextos() - 1">
+          <button class="page-link" (click)="irAPaginaTextos(paginaTextos() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+        </li>
+      </ul>
+    </div>
+  }
+</div>
+
+<div class="seccion-titulo">.:: Detalle de ejemplares ::.</div>
+
+<div class="app-card p-0 overflow-hidden mx-auto" style="max-width: 760px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3 border-bottom">
+    <div>
+      @if (textoSeleccionado(); as texto) {
+        <div class="fw-semibold">{{ texto.titulo }}</div>
+      } @else {
+        <span class="text-muted small">Ningún texto seleccionado</span>
+      }
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <div class="segmented" role="group" aria-label="Estado de ejemplares">
+        <input type="radio" class="btn-check" name="estadoEjemplar" id="activosEjemplar" value="1" [(ngModel)]="estadoEjemplarFiltro" (ngModelChange)="listarEjemplares(0)">
+        <label class="btn btn-sm" for="activosEjemplar">Activos</label>
+        <input type="radio" class="btn-check" name="estadoEjemplar" id="bajasEjemplar" value="0" [(ngModel)]="estadoEjemplarFiltro" (ngModelChange)="listarEjemplares(0)">
+        <label class="btn btn-sm" for="bajasEjemplar">Bajas</label>
+      </div>
+      <button class="btn btn-primary btn-sm" [disabled]="!textoSeleccionado()" (click)="abrirModalNuevo()" title="Nuevo ejemplar">
+        <i class="bi bi-plus-lg"></i>
+      </button>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th class="ps-4">CodInv.</th>
+          <th class="text-center">Disponible</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center" title="Modificar">M</th>
+          <th class="text-center" title="Eliminar">B</th>
+          <th class="text-center pe-4" title="Habilitar">H</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (ejemplar of listaEjemplares(); track ejemplar.codinv) {
+          <tr>
+            <td class="ps-4 fw-semibold">{{ ejemplar.codinv }}</td>
+            <td class="text-center">
+              @if (ejemplar.disponible === 1) {
+                <span class="badge-soft success">Libre</span>
+              } @else {
+                <span class="badge-soft muted">Ocupado</span>
+              }
+            </td>
+            <td class="text-center">
+              @if (ejemplar.estado === 1) {
+                <span class="badge-soft success"><i class="bi bi-hand-thumbs-up-fill"></i></span>
+              } @else {
+                <span class="badge-soft danger"><i class="bi bi-hand-thumbs-down-fill"></i></span>
+              }
+            </td>
+            <td class="text-center">
+              <button class="btn-icon icon-primary" title="Modificar" (click)="abrirModalModificar(ejemplar)">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+            </td>
+            <td class="text-center">
+              @if (ejemplar.estado === 1) {
+                <button class="btn-icon icon-danger" title="Eliminar" (click)="eliminarDesdeBoton(ejemplar)">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              }
+            </td>
+            <td class="text-center pe-4">
+              @if (ejemplar.estado === 0) {
+                <button class="btn-icon icon-primary" title="Habilitar" (click)="habilitarDesdeBoton(ejemplar)">
+                  <i class="bi bi-arrow-clockwise"></i>
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="text-center py-4 text-muted">{{ textoSeleccionado() ? 'Este texto no tiene ejemplares.' : 'Seleccione un texto de la lista.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (totalPaginasEjemplares() > 1) {
+    <div class="d-flex justify-content-center px-4 py-3 border-top">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" [class.disabled]="paginaEjemplares() === 0">
+          <button class="page-link" (click)="irAPaginaEjemplares(paginaEjemplares() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+        </li>
+        @for (pagina of paginasEjemplares(); track pagina) {
+          <li class="page-item" [class.active]="pagina === paginaEjemplares()">
+            <button class="page-link" (click)="irAPaginaEjemplares(pagina)">{{ pagina + 1 }}</button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaEjemplares() >= totalPaginasEjemplares() - 1">
+          <button class="page-link" (click)="irAPaginaEjemplares(paginaEjemplares() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+        </li>
+      </ul>
+    </div>
+  }
+</div>
+
+@if (modoModal()) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ modoModal() === 'nuevo' ? 'Adicionar Nuevo Ejemplar..' : 'Modificar Datos del Ejemplar..' }}</h5>
+          <button type="button" class="btn-close" (click)="cerrarModal()"></button>
+        </div>
+        <div class="modal-body">
+          <form [formGroup]="form" (ngSubmit)="guardar()">
+            @if (codigoAnterior()) {
+              <label class="form-label">Dato Anterior</label>
+              <input type="text" class="form-control mb-3" [value]="codigoAnterior()" readonly>
+            }
+            <label class="form-label">{{ codigoAnterior() ? 'Nro. Inventario Nuevo *' : 'Nro. Inventario *' }}</label>
+            <input type="number" min="1" class="form-control" formControlName="codinv"
+              [class.is-invalid]="form.controls.codinv.invalid && form.controls.codinv.touched">
+            <div class="invalid-feedback">Ingrese un número de inventario válido</div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" (click)="guardar()">{{ modoModal() === 'nuevo' ? 'Guardar' : 'Modificar' }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmacion(); as dialogo) {
+  <app-confirmacion [mensaje]="dialogo.mensaje" (aceptar)="aceptarConfirmacion()" (cancelar)="cancelarConfirmacion()" />
+}

@@ -1,0 +1,16 @@
+.item-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: .6rem;
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+}
+
+.detalle th {
+  width: 40%;
+  color: var(--app-muted);
+  font-weight: 500;
+}

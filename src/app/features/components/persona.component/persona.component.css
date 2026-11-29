@@ -1,0 +1,61 @@
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-title {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.page-breadcrumb {
+  font-size: .78rem;
+  color: var(--app-muted);
+}
+
+.page-breadcrumb span { margin: 0 .25rem; }
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: .6rem;
+  object-fit: cover;
+  background: var(--app-surface-2);
+  flex-shrink: 0;
+}
+
+.avatar-lg { width: 64px; height: 64px; border-radius: .75rem; }
+.avatar-xl { width: 88px; height: 88px; border-radius: .9rem; }
+
+.min-w-0 { min-width: 0; }
+
+.phones {
+  padding: 1rem;
+  border-radius: .75rem;
+  background: var(--app-bg);
+}
+
+.person-chip { background: var(--app-bg); }
+
+.detail-table th {
+  width: 40%;
+  color: var(--app-muted);
+  font-weight: 500;
+}
+
+.confirm-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 1rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+  font-size: 1.5rem;
+}

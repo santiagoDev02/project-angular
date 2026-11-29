@@ -1,0 +1,20 @@
+<div class="page-header">
+  <div>
+    <a routerLink="/busqueda" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i> Volver a la búsqueda</a>
+    @if (texto(); as t) {
+      <h1 class="page-title mt-2">{{ t.titulo }}</h1>
+      <div class="page-breadcrumb">{{ autores(t) }} <span>·</span> {{ t.editorial.nombre }} <span>·</span> {{ t.fechapub ?? 'Sin fecha' }} <span>·</span> {{ t.area.nombre }}</div>
+    }
+  </div>
+  @if (urlDescarga()) {
+    <a class="btn btn-soft" [href]="urlDescarga()" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i> Abrir en otra pestaña</a>
+  }
+</div>
+
+<div class="app-card p-2">
+  @if (urlDocumento(); as url) {
+    <iframe class="visor" [src]="url" title="Vista del ejemplar seleccionado"></iframe>
+  } @else {
+    <div class="text-center py-5 text-muted">Cargando ejemplar...</div>
+  }
+</div>

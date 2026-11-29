@@ -1,0 +1,122 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ config.titulo }}</h1>
+    <div class="page-breadcrumb">Seleccione un elemento de la izquierda y marque lo que le corresponde. Los cambios se guardan al instante.</div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="app-card p-0 overflow-hidden h-100">
+      <div class="px-4 pt-4 pb-3 border-bottom">
+        <h2 class="fs-6 fw-semibold mb-3"><i class="bi {{ config.icono }} me-2 text-primary"></i>{{ config.tituloPadre }}</h2>
+        <div class="input-icon">
+          <i class="bi bi-search"></i>
+          <input type="text" class="form-control" placeholder="Filtro, luego Enter..." [(ngModel)]="filtroPadre" (keyup.enter)="listarPadres(0)">
+        </div>
+      </div>
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th class="ps-4" style="width: 48px;">#</th>
+            <th class="pe-4">{{ config.columnaPadre }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (padre of padres(); track padre.codigo) {
+            <tr role="button" (click)="seleccionarPadre(padre)" [class.fila-seleccionada]="padreSeleccionado()?.codigo === padre.codigo">
+              <td class="ps-4">
+                <input class="form-check-input" type="radio" name="padreAsignacion" [checked]="padreSeleccionado()?.codigo === padre.codigo">
+              </td>
+              <td class="pe-4">{{ padre.nombre }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="2" class="text-center py-4 text-muted">Sin resultados.</td></tr>
+          }
+        </tbody>
+      </table>
+      @if (totalPaginasPadres() > 1) {
+        <div class="d-flex justify-content-center px-4 py-3 border-top">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" [class.disabled]="paginaPadres() === 0">
+              <button class="page-link" (click)="irAPaginaPadres(paginaPadres() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+            </li>
+            @for (pagina of paginasPadres(); track pagina) {
+              <li class="page-item" [class.active]="pagina === paginaPadres()">
+                <button class="page-link" (click)="irAPaginaPadres(pagina)">{{ pagina + 1 }}</button>
+              </li>
+            }
+            <li class="page-item" [class.disabled]="paginaPadres() >= totalPaginasPadres() - 1">
+              <button class="page-link" (click)="irAPaginaPadres(paginaPadres() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+            </li>
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="app-card p-0 overflow-hidden h-100">
+      <div class="px-4 pt-4 pb-3 border-bottom">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 class="fs-6 fw-semibold mb-0">{{ config.tituloHijo }}</h2>
+          @if (padreSeleccionado(); as padre) {
+            <span class="badge-soft muted">{{ padre.nombre }}</span>
+          }
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <div class="input-icon flex-grow-1">
+            <i class="bi bi-search"></i>
+            <input type="text" class="form-control" placeholder="Filtro, luego Enter..." [(ngModel)]="filtroHijo"
+              (keyup.enter)="listarHijos(0)" [disabled]="!padreSeleccionado()">
+          </div>
+          <div class="segmented" role="group" aria-label="Asignados">
+            <input type="radio" class="btn-check" name="asignadoFiltro" id="asigTodos" value="T" [(ngModel)]="asignadoFiltro" (ngModelChange)="listarHijos(0)">
+            <label class="btn btn-sm" for="asigTodos">Todos</label>
+            <input type="radio" class="btn-check" name="asignadoFiltro" id="asigSi" value="S" [(ngModel)]="asignadoFiltro" (ngModelChange)="listarHijos(0)">
+            <label class="btn btn-sm" for="asigSi">SI asignados</label>
+            <input type="radio" class="btn-check" name="asignadoFiltro" id="asigNo" value="N" [(ngModel)]="asignadoFiltro" (ngModelChange)="listarHijos(0)">
+            <label class="btn btn-sm" for="asigNo">NO asignados</label>
+          </div>
+        </div>
+      </div>
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th class="ps-4" style="width: 48px;">#</th>
+            <th class="pe-4">{{ config.columnaHijo }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (hijo of hijos(); track hijo.codigo) {
+            <tr role="button" (click)="alternar(hijo)">
+              <td class="ps-4">
+                <input class="form-check-input" type="checkbox" [checked]="hijo.asignado" (click)="$event.stopPropagation()" (change)="alternar(hijo)">
+              </td>
+              <td class="pe-4">{{ hijo.nombre }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="2" class="text-center py-4 text-muted">{{ padreSeleccionado() ? 'Sin resultados.' : 'Seleccione un elemento de la lista izquierda.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+      @if (totalPaginasHijos() > 1) {
+        <div class="d-flex justify-content-center px-4 py-3 border-top">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" [class.disabled]="paginaHijos() === 0">
+              <button class="page-link" (click)="irAPaginaHijos(paginaHijos() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+            </li>
+            @for (pagina of paginasHijos(); track pagina) {
+              <li class="page-item" [class.active]="pagina === paginaHijos()">
+                <button class="page-link" (click)="irAPaginaHijos(pagina)">{{ pagina + 1 }}</button>
+              </li>
+            }
+            <li class="page-item" [class.disabled]="paginaHijos() >= totalPaginasHijos() - 1">
+              <button class="page-link" (click)="irAPaginaHijos(paginaHijos() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+            </li>
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+</div>

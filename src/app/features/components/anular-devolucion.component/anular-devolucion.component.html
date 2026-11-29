@@ -1,0 +1,132 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Anular Devoluciones</h1>
+    <div class="page-breadcrumb">Anula una devolución mal registrada y regresa sus ejemplares a prestados</div>
+  </div>
+</div>
+
+<div class="app-card mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label">Fecha Inicio</label>
+      <input type="date" class="form-control" [(ngModel)]="filtro.fini" (ngModelChange)="buscar()">
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label">Fecha Fin</label>
+      <input type="date" class="form-control" [(ngModel)]="filtro.ffin" (ngModelChange)="buscar()">
+    </div>
+    <div class="col-lg-4">
+      <label class="form-label">Estudiante</label>
+      <div class="input-icon">
+        <i class="bi bi-search"></i>
+        <input type="text" class="form-control" placeholder="Nombre y apellido, luego Enter..."
+          [(ngModel)]="filtro.estudiante" (keyup.enter)="buscar()">
+      </div>
+    </div>
+    <div class="col-lg-4 d-flex justify-content-lg-end">
+      <div class="segmented" role="group" aria-label="Estado">
+        <input type="radio" class="btn-check" name="estadoAnular" id="activosAnular" value="1" [(ngModel)]="filtro.estado" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="activosAnular">Activos</label>
+        <input type="radio" class="btn-check" name="estadoAnular" id="bajasAnular" value="0" [(ngModel)]="filtro.estado" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="bajasAnular">Bajas</label>
+        <input type="radio" class="btn-check" name="estadoAnular" id="todosAnular" value="T" [(ngModel)]="filtro.estado" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="todosAnular">Todos</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th class="ps-4" style="width: 48px;">#</th>
+          <th>Cod.Dev.</th>
+          <th>Fecha</th>
+          <th>Estudiante</th>
+          <th>Cod.Pres.</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center pe-4" title="Anular">B</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (devolucion of listaDevoluciones(); track devolucion.codd) {
+          <tr role="button" (click)="seleccionarDevolucion(devolucion)" [class.fila-seleccionada]="devolucionSeleccionada()?.codd === devolucion.codd">
+            <td class="ps-4">
+              <input class="form-check-input" type="radio" name="devolucionSel" [checked]="devolucionSeleccionada()?.codd === devolucion.codd">
+            </td>
+            <td class="fw-semibold">{{ devolucion.codd }}</td>
+            <td>{{ devolucion.fecha }}</td>
+            <td>{{ devolucion.estudiante }}</td>
+            <td>{{ devolucion.codp }}</td>
+            <td class="text-center">
+              @if (devolucion.estado === 1) {
+                <span class="badge-soft success"><i class="bi bi-hand-thumbs-up-fill"></i></span>
+              } @else {
+                <span class="badge-soft danger"><i class="bi bi-hand-thumbs-down-fill"></i></span>
+              }
+            </td>
+            <td class="text-center pe-4">
+              @if (devolucion.estado === 1) {
+                <button class="btn-icon icon-danger" title="Anular devolución" (click)="$event.stopPropagation(); anularDesdeBoton(devolucion)">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="text-center py-5 text-muted">No se encontraron devoluciones.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (totalPaginas() > 1) {
+    <div class="d-flex justify-content-center px-4 py-3 border-top">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" [class.disabled]="paginaActual() === 0">
+          <button class="page-link" (click)="irAPagina(paginaActual() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+        </li>
+        @for (pagina of paginas(); track pagina) {
+          <li class="page-item" [class.active]="pagina === paginaActual()">
+            <button class="page-link" (click)="irAPagina(pagina)">{{ pagina + 1 }}</button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() >= totalPaginas() - 1">
+          <button class="page-link" (click)="irAPagina(paginaActual() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+        </li>
+      </ul>
+    </div>
+  }
+</div>
+
+<div class="seccion-titulo">Detalle de devoluciones</div>
+
+<div class="app-card p-0 overflow-hidden mx-auto" style="max-width: 620px;">
+  <table class="table align-middle">
+    <thead>
+      <tr>
+        <th class="ps-4">Cod.Inv.</th>
+        <th>Título Ejemplar</th>
+        <th class="text-center pe-4">Devuelto</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of detalle(); track item.codinv) {
+        <tr>
+          <td class="ps-4 fw-semibold">{{ item.codinv }}</td>
+          <td>{{ item.titulo }}</td>
+          <td class="text-center pe-4">
+            <input class="form-check-input" type="checkbox" [checked]="devolucionSeleccionada()?.estado === 1" disabled>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="3" class="text-center py-4 text-muted">Seleccione una devolución para ver su detalle.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (confirmacion(); as dialogo) {
+  <app-confirmacion [mensaje]="dialogo.mensaje" (aceptar)="aceptarConfirmacion()" (cancelar)="cancelarConfirmacion()" />
+}

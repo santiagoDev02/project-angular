@@ -1,0 +1,141 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Gestión Devoluciones</h1>
+    <div class="page-breadcrumb">Seleccione un préstamo y marque los ejemplares devueltos</div>
+  </div>
+</div>
+
+<div class="app-card mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label">Fecha Inicio</label>
+      <input type="date" class="form-control" [(ngModel)]="filtro.fini" (ngModelChange)="buscar()">
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label">Fecha Fin</label>
+      <input type="date" class="form-control" [(ngModel)]="filtro.ffin" (ngModelChange)="buscar()">
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <label class="form-label">Estudiante</label>
+      <div class="input-icon">
+        <i class="bi bi-search"></i>
+        <input type="text" class="form-control" placeholder="Nombre, luego Enter..."
+          [(ngModel)]="filtro.estudiante" (keyup.enter)="buscar()">
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label">Nro. Inventario</label>
+      <input type="number" class="form-control" placeholder="Enter..." [(ngModel)]="filtro.codinv" (keyup.enter)="buscar()">
+    </div>
+    <div class="col-lg-3 d-flex justify-content-lg-end">
+      <div class="segmented" role="group" aria-label="Situación">
+        <input type="radio" class="btn-check" name="situacionDev" id="devueltos" value="D" [(ngModel)]="filtro.situacion" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="devueltos">Devueltos</label>
+        <input type="radio" class="btn-check" name="situacionDev" id="prestados" value="P" [(ngModel)]="filtro.situacion" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="prestados">Prestados</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th class="ps-4" style="width: 48px;">#</th>
+          <th>CodPres.</th>
+          <th>Fecha</th>
+          <th>Estudiante</th>
+          <th>F. Inicio</th>
+          <th>F. Fin</th>
+          <th>Tipo Pres.</th>
+          <th class="text-center pe-4">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (prestamo of listaPrestamos(); track prestamo.codp) {
+          <tr role="button" (click)="seleccionarPrestamo(prestamo)" [class.fila-seleccionada]="prestamoSeleccionado()?.codp === prestamo.codp">
+            <td class="ps-4">
+              <input class="form-check-input" type="radio" name="prestamoDev" [checked]="prestamoSeleccionado()?.codp === prestamo.codp">
+            </td>
+            <td class="fw-semibold">{{ prestamo.codp }}</td>
+            <td>{{ prestamo.fecha }}</td>
+            <td>{{ prestamo.estudiante }}</td>
+            <td>{{ prestamo.fini }}</td>
+            <td>{{ prestamo.ffin }}</td>
+            <td>{{ textoTipo(prestamo.tipopres) }}</td>
+            <td class="text-center pe-4">
+              @if (prestamo.pendientes > 0) {
+                <span class="badge-soft danger" title="Ejemplares pendientes"><i class="bi bi-hand-thumbs-down-fill"></i> {{ prestamo.pendientes }} pend.</span>
+              } @else {
+                <span class="badge-soft success"><i class="bi bi-hand-thumbs-up-fill"></i> Devuelto</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="text-center py-5 text-muted">No se encontraron préstamos.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (totalPaginas() > 1) {
+    <div class="d-flex justify-content-center px-4 py-3 border-top">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" [class.disabled]="paginaActual() === 0">
+          <button class="page-link" (click)="irAPagina(paginaActual() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+        </li>
+        @for (pagina of paginas(); track pagina) {
+          <li class="page-item" [class.active]="pagina === paginaActual()">
+            <button class="page-link" (click)="irAPagina(pagina)">{{ pagina + 1 }}</button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() >= totalPaginas() - 1">
+          <button class="page-link" (click)="irAPagina(paginaActual() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+        </li>
+      </ul>
+    </div>
+  }
+</div>
+
+<div class="seccion-titulo">Detalle de préstamo</div>
+
+<div class="app-card p-0 overflow-hidden mx-auto" style="max-width: 680px;">
+  <table class="table align-middle">
+    <thead>
+      <tr>
+        <th class="ps-4">Cod.Inv.</th>
+        <th>Título Ejemplar</th>
+        <th class="text-center pe-4">Devuelto</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of detalle(); track item.codinv) {
+        <tr>
+          <td class="ps-4 fw-semibold">{{ item.codinv }}</td>
+          <td>{{ item.titulo }}</td>
+          <td class="text-center pe-4">
+            @if (item.estado === 0) {
+              <input class="form-check-input" type="checkbox" checked disabled title="Ya devuelto">
+            } @else {
+              <input class="form-check-input" type="checkbox" [checked]="estaMarcado(item.codinv)" (change)="alternar(item.codinv)">
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="3" class="text-center py-4 text-muted">Seleccione un préstamo para ver su detalle.</td></tr>
+      }
+    </tbody>
+  </table>
+  @if (prestamoSeleccionado()) {
+    <div class="d-flex justify-content-center py-3 border-top">
+      <button class="btn btn-primary" [disabled]="marcados().length === 0" (click)="guardarDevolucion()">
+        <i class="bi bi-box-arrow-in-down-left me-1"></i> Guardar Devolución
+      </button>
+    </div>
+  }
+</div>
+
+@if (confirmacion(); as dialogo) {
+  <app-confirmacion [mensaje]="dialogo.mensaje" (aceptar)="aceptarConfirmacion()" (cancelar)="cancelarConfirmacion()" />
+}

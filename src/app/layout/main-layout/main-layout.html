@@ -1,0 +1,221 @@
+<div class="d-flex vh-100 overflow-hidden">
+
+  <aside class="offcanvas-md offcanvas-start app-sidebar d-flex flex-column" tabindex="-1" id="menuLateralResponsive">
+
+    <div class="sidebar-brand">
+      <div class="brand-logo"><i class="bi bi-gear-wide-connected"></i></div>
+      <div class="lh-sm">
+        <div class="fw-semibold">Biblioteca</div>
+        <small class="text-muted">Gestión UAJMS</small>
+      </div>
+      <button type="button" class="btn-close ms-auto d-md-none" data-bs-dismiss="offcanvas"
+        data-bs-target="#menuLateralResponsive" aria-label="Close"></button>
+    </div>
+
+    <nav class="sidebar-body" id="menuLateral">
+      <div class="sidebar-section">Menú principal</div>
+
+      @if (estaConectado) {
+
+      @for (menu of menusActivos; track $index) {
+      <div class="sidebar-group">
+
+        <button class="sidebar-link sidebar-toggle collapsed" type="button" data-bs-toggle="collapse"
+          [attr.data-bs-target]="'#grupo' + $index">
+          <i class="bi bi-journal-bookmark"></i>
+          <span class="flex-grow-1 text-start text-truncate">{{ menu.grupo }}</span>
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+
+        <div [id]="'grupo' + $index" class="collapse" data-bs-parent="#menuLateral">
+          <ul class="sidebar-submenu">
+
+            @for (opcion of menu.opciones; track $index) {
+            <li>
+              <a [routerLink]="opcion.ruta" class="sidebar-sublink" routerLinkActive="active">
+                {{ opcion.nombre }}
+              </a>
+            </li>
+            }
+          </ul>
+        </div>
+      </div>
+      } @empty {
+      <div class="sidebar-empty">No hay menús asignados.</div>
+      }
+      } @else {
+      <div class="sidebar-empty">
+        <i class="bi bi-lock d-block fs-4 mb-2"></i>
+        Conéctate para ver tus menús.
+      </div>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="status-dot" [class.online]="estaConectado"></span>
+      {{ estaConectado ? 'Conectado como ' + nombreUsuario : 'Invitado' }}
+    </div>
+  </aside>
+
+  <div class="d-flex flex-column flex-grow-1 min-w-0">
+
+    <header class="app-topbar">
+
+      <button class="btn btn-soft btn-sm d-md-none" type="button" data-bs-toggle="offcanvas"
+        data-bs-target="#menuLateralResponsive" aria-controls="menuLateralResponsive">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+
+      <div class="topbar-date d-none d-md-flex">
+        <i class="bi bi-calendar3"></i>
+        <span>{{ fechaLiteral }}</span>
+      </div>
+
+      <div class="ms-auto d-flex align-items-center gap-2 gap-md-3">
+
+        @if (estaConectado) {
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-person-badge text-muted d-none d-sm-inline"></i>
+          <select class="form-select form-select-sm" style="width: 160px;" [(ngModel)]="rolSeleccionado"
+            (change)="cambiarRol()">
+            @for (rol of rolesUsuario; track $index) {
+            <option [value]="rol">{{ rol }}</option>
+            } @empty {
+            <option value="">Sin roles</option>
+            }
+          </select>
+        </div>
+        }
+
+        <div class="dropdown">
+          <button class="avatar-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <img [src]="fotoPerfil()" (error)="fotoPorDefecto($event)" alt="Usuario">
+          </button>
+
+          <div class="dropdown-menu dropdown-menu-end p-0 shadow-lg user-menu">
+            <div class="text-center p-4">
+
+              <div class="position-relative d-inline-block">
+                <img [src]="fotoPerfil()" (error)="fotoPorDefecto($event)" alt="Perfil" class="rounded-circle object-fit-cover"
+                  style="width: 84px; height: 84px;">
+              </div>
+
+              <div class="fw-semibold mt-3">{{ nombreCompleto() }}</div>
+              @if (estaConectado && perfil()) {
+                <div>
+                  <button type="button" class="btn btn-link btn-sm mt-2 p-0 text-decoration-none" (click)="abrirCambiarFoto()">
+                    <i class="bi bi-camera me-1"></i>Cambiar foto
+                  </button>
+                </div>
+              }
+            </div>
+            <div class="border-top p-3">
+
+              @if (!estaConectado) {
+              <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#loginModal">
+                <i class="bi bi-box-arrow-in-right me-1"></i> Conectarse
+              </button>
+              } @else {
+              <button class="btn btn-soft w-100" (click)="cerrarSesion()">
+                <i class="bi bi-box-arrow-right me-1"></i> Desconectar
+              </button>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-content">
+      <router-outlet></router-outlet>
+
+      <footer class="app-footer">
+        <span>{{ anioActual }}© Biblioteca UAJMS</span>
+        <span class="text-muted">Proyecto Taller I</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 380px;">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+
+        <h5 class="modal-title">Conexión al sistema..</h5>
+
+        <button type="button" id="btnCerrarModal" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+          (click)="cancelarLogin()"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-4">Ingresa tus datos de acceso para continuar.</p>
+
+        @if (errorCredenciales) {
+        <div class="alert alert-danger py-2 px-3 small">
+          <i class="bi bi-exclamation-circle me-1"></i> Usuario o contraseña incorrectos.
+        </div>
+        }
+
+        <form [formGroup]="loginForm" (ngSubmit)="procesarLogin()">
+
+          <div class="mb-3">
+            <label class="form-label">Usuario</label>
+            <div class="input-icon">
+              <i class="bi bi-person"></i>
+              <input type="text" class="form-control" formControlName="username" placeholder="Tu usuario"
+                [class.is-invalid]="loginForm.get('username')?.invalid && loginForm.get('username')?.touched"
+                (input)="errorCredenciales = false">
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Password</label>
+            <div class="input-icon">
+              <i class="bi bi-key"></i>
+              <input type="password" class="form-control" formControlName="password" placeholder="••••••••"
+                [class.is-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
+                (input)="errorCredenciales = false">
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill">Aceptar</button>
+            <button type="button" class="btn btn-soft flex-fill" data-bs-dismiss="modal"
+              (click)="cancelarLogin()">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+@if (modalFoto()) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Modificar Foto..</h5>
+          <button type="button" class="btn-close" (click)="cerrarCambiarFoto()"></button>
+        </div>
+        <div class="modal-body text-center">
+          <img [src]="vistaPreviaFoto()" (error)="fotoPorDefecto($event)" alt="Nueva foto" class="rounded-circle object-fit-cover mb-3"
+            style="width: 110px; height: 110px;">
+          <div class="text-start">
+            <label class="form-label">Nueva Foto</label>
+            <div class="d-flex gap-2">
+              <input type="text" class="form-control form-control-sm" [value]="nombreNuevaFoto()" placeholder="Seleccione una imagen" readonly>
+              <input #inputNuevaFoto type="file" accept="image/*" class="d-none" (change)="seleccionarNuevaFoto($event)">
+              <button type="button" class="btn btn-soft btn-sm text-nowrap" (click)="inputNuevaFoto.click()">
+                <i class="bi bi-upload me-1"></i> Browse
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarCambiarFoto()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="!nombreNuevaFoto()" (click)="guardarNuevaFoto()">Modificar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

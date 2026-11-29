@@ -1,0 +1,12 @@
+<div class="notificaciones" aria-live="polite">
+  @for (notificacion of notificacionService.notificaciones(); track notificacion.id) {
+    <div class="notificacion" [class.error]="notificacion.tipo === 'error'" role="status">
+      <i class="bi" [class.bi-check-circle-fill]="notificacion.tipo === 'exito'"
+        [class.bi-exclamation-circle-fill]="notificacion.tipo === 'error'"></i>
+      <span class="mensaje">{{ notificacion.mensaje }}</span>
+      <button type="button" class="cerrar" (click)="notificacionService.cerrar(notificacion.id)" aria-label="Cerrar">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  }
+</div>

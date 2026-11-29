@@ -1,0 +1,219 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Gestión Autores</h1>
+    <div class="page-breadcrumb">Autores <span>·</span> {{ totalElementos() }} registro(s)</div>
+  </div>
+  <button class="btn btn-primary d-flex align-items-center gap-2" (click)="abrirModalNuevo()">
+    <i class="bi bi-plus-lg"></i> Nuevo Autor
+  </button>
+</div>
+
+<div class="app-card mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-lg-6">
+      <label class="form-label">Filtro</label>
+      <div class="input-icon">
+        <i class="bi bi-search"></i>
+        <input type="text" class="form-control" placeholder="Nombre y apellidos, luego Enter..."
+          [(ngModel)]="filtroTexto" (keyup.enter)="buscar()">
+      </div>
+    </div>
+
+    <div class="col-lg-6 d-flex justify-content-lg-end">
+      <div class="segmented" role="group" aria-label="Estado">
+        <input type="radio" class="btn-check" name="estadoAutor" id="activosAutor" value="1" [(ngModel)]="estadoFiltro" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="activosAutor">Activos</label>
+
+        <input type="radio" class="btn-check" name="estadoAutor" id="bajasAutor" value="0" [(ngModel)]="estadoFiltro" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="bajasAutor">Bajas</label>
+
+        <input type="radio" class="btn-check" name="estadoAutor" id="todosAutor" value="T" [(ngModel)]="estadoFiltro" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="todosAutor">Todos</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th class="ps-4">Apellidos y Nombres</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center" title="Modificar">M</th>
+          <th class="text-center" title="Eliminar">B</th>
+          <th class="text-center" title="Habilitar">H</th>
+          <th class="text-center pe-4" title="Ver / Imprimir">V</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (autor of listaAutores(); track autor.coda) {
+          <tr>
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                <span class="item-icon"><i class="bi bi-person-lines-fill"></i></span>
+                <div>
+                  <div class="fw-semibold">{{ nombreCompleto(autor) }}</div>
+                  <small class="text-muted">{{ textoGenero(autor.genero) }}</small>
+                </div>
+              </div>
+            </td>
+            <td class="text-center">
+              @if (autor.estado === 1) {
+                <span class="badge-soft success"><i class="bi bi-hand-thumbs-up-fill"></i> Activo</span>
+              } @else {
+                <span class="badge-soft danger"><i class="bi bi-hand-thumbs-down-fill"></i> Baja</span>
+              }
+            </td>
+            <td class="text-center">
+              <button class="btn-icon icon-primary" title="Modificar" (click)="abrirModalModificar(autor.coda)">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+            </td>
+            <td class="text-center">
+              @if (autor.estado === 1) {
+                <button class="btn-icon icon-danger" title="Eliminar" (click)="eliminarDesdeBoton(autor)">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              }
+            </td>
+            <td class="text-center">
+              @if (autor.estado === 0) {
+                <button class="btn-icon icon-primary" title="Habilitar" (click)="habilitarDesdeBoton(autor)">
+                  <i class="bi bi-arrow-clockwise"></i>
+                </button>
+              }
+            </td>
+            <td class="text-center pe-4">
+              <button class="btn-icon" title="Ver / Imprimir" (click)="verAutor(autor.coda)">
+                <i class="bi bi-printer"></i>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="text-center py-5 text-muted">
+              <i class="bi bi-person-lines-fill d-block fs-2 mb-2"></i>
+              No se encontraron registros.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (totalPaginas() > 1) {
+    <div class="d-flex justify-content-between align-items-center px-4 py-3 border-top">
+      <small class="text-muted">Página {{ paginaActual() + 1 }} de {{ totalPaginas() }}</small>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item" [class.disabled]="paginaActual() === 0">
+            <button class="page-link" (click)="irAPagina(paginaActual() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+          </li>
+          @for (pagina of paginas(); track pagina) {
+            <li class="page-item" [class.active]="pagina === paginaActual()">
+              <button class="page-link" (click)="irAPagina(pagina)">{{ pagina + 1 }}</button>
+            </li>
+          }
+          <li class="page-item" [class.disabled]="paginaActual() >= totalPaginas() - 1">
+            <button class="page-link" (click)="irAPagina(paginaActual() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  }
+</div>
+
+@if (modoModal()) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title">{{ modoModal() === 'nuevo' ? 'Adicionar Nuevo Autor..' : 'Modificar Datos del Autor..' }}</h5>
+            <small class="text-muted">Los campos con * son obligatorios</small>
+          </div>
+          <button type="button" class="btn-close" (click)="cerrarModal()"></button>
+        </div>
+
+        <div class="modal-body">
+          <form [formGroup]="form">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label">Nombre *</label>
+                <input type="text" class="form-control" formControlName="nombre" maxlength="60"
+                  [class.is-invalid]="form.get('nombre')?.invalid && form.get('nombre')?.touched">
+                <div class="invalid-feedback">El nombre es obligatorio</div>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label">Ap. Paterno</label>
+                <input type="text" class="form-control" formControlName="ap" maxlength="40">
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label">Ap. Materno</label>
+                <input type="text" class="form-control" formControlName="am" maxlength="40">
+              </div>
+              <div class="col-12">
+                <label class="form-label d-block">Género</label>
+                <div class="segmented w-100">
+                  <input class="btn-check" type="radio" formControlName="genero" id="autorGenM" value="M">
+                  <label class="btn btn-sm flex-fill" for="autorGenM">Masculino</label>
+                  <input class="btn-check" type="radio" formControlName="genero" id="autorGenF" value="F">
+                  <label class="btn btn-sm flex-fill" for="autorGenF">Femenino</label>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" (click)="guardar()">
+            {{ modoModal() === 'nuevo' ? 'Guardar' : 'Modificar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (autorVer(); as autor) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Datos del Autor..</h5>
+          <button type="button" class="btn-close" (click)="cerrarVer()"></button>
+        </div>
+
+        <div class="modal-body">
+          <div id="areaImpresionAutor">
+            <h3 class="fs-5 fw-semibold mb-1" style="margin-top: 0;">{{ nombreCompleto(autor) }}</h3>
+            <small class="text-muted">Código {{ autor.coda }}</small>
+            <table class="table table-sm mt-3 detalle">
+              <tbody>
+                <tr><th>Nombre</th><td>{{ autor.nombre }}</td></tr>
+                <tr><th>Ap. Paterno</th><td>{{ autor.ap ?? '-' }}</td></tr>
+                <tr><th>Ap. Materno</th><td>{{ autor.am ?? '-' }}</td></tr>
+                <tr><th>Género</th><td>{{ textoGenero(autor.genero) }}</td></tr>
+                <tr><th>Estado</th><td>{{ autor.estado === 1 ? 'Activo' : 'Anulado' }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarVer()">Cerrar</button>
+          <button type="button" class="btn btn-primary" (click)="imprimir()">
+            <i class="bi bi-printer me-1"></i> Imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmacion(); as dialogo) {
+  <app-confirmacion [mensaje]="dialogo.mensaje" (aceptar)="aceptarConfirmacion()" (cancelar)="cancelarConfirmacion()" />
+}

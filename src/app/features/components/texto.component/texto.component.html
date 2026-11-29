@@ -1,0 +1,341 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Gestión Textos</h1>
+    <div class="page-breadcrumb">Textos <span>·</span> {{ totalElementos() }} registro(s)</div>
+  </div>
+  <button class="btn btn-primary d-flex align-items-center gap-2" (click)="abrirModalNuevo()">
+    <i class="bi bi-plus-lg"></i> Nuevo Texto
+  </button>
+</div>
+
+<div class="app-card mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-lg-6">
+      <label class="form-label">Filtro</label>
+      <div class="input-icon">
+        <i class="bi bi-search"></i>
+        <input type="text" class="form-control" placeholder="Título o autor, luego Enter..."
+          [(ngModel)]="filtroTexto" (keyup.enter)="buscar()">
+      </div>
+    </div>
+    <div class="col-sm-4 col-lg-2">
+      <label class="form-label">Editorial</label>
+      <select class="form-select" [(ngModel)]="editorialFiltro" (ngModelChange)="buscar()">
+        <option [ngValue]="0">Todas</option>
+        @for (editorial of editoriales(); track editorial.code) {
+          <option [ngValue]="editorial.code">{{ editorial.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-sm-4 col-lg-2">
+      <label class="form-label">Áreas</label>
+      <select class="form-select" [(ngModel)]="areaFiltro" (ngModelChange)="buscar()">
+        <option [ngValue]="0">Todas</option>
+        @for (area of areas(); track area.coda) {
+          <option [ngValue]="area.coda">{{ area.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-sm-4 col-lg-2">
+      <label class="form-label">Tipos</label>
+      <select class="form-select" [(ngModel)]="tipoFiltro" (ngModelChange)="buscar()">
+        <option [ngValue]="0">Todos</option>
+        @for (tipo of tipos(); track tipo.codtipo) {
+          <option [ngValue]="tipo.codtipo">{{ tipo.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 d-flex justify-content-end">
+      <div class="segmented" role="group" aria-label="Estado">
+        <input type="radio" class="btn-check" name="estadoTexto" id="activosTexto" value="1" [(ngModel)]="estadoFiltro" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="activosTexto">Activos</label>
+        <input type="radio" class="btn-check" name="estadoTexto" id="bajasTexto" value="0" [(ngModel)]="estadoFiltro" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="bajasTexto">Bajas</label>
+        <input type="radio" class="btn-check" name="estadoTexto" id="todosTexto" value="T" [(ngModel)]="estadoFiltro" (ngModelChange)="buscar()">
+        <label class="btn btn-sm" for="todosTexto">Todos</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th class="ps-4">Título</th>
+          <th>Área</th>
+          <th>Editorial</th>
+          <th>Tipos</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center" title="Modificar">M</th>
+          <th class="text-center" title="Eliminar">B</th>
+          <th class="text-center" title="Habilitar">H</th>
+          <th class="text-center pe-4" title="Ver / Imprimir">V</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (texto of listaTextos(); track texto.codt) {
+          <tr>
+            <td class="ps-4">
+              <div class="fw-semibold">{{ texto.titulo }}</div>
+              <small class="text-muted">
+                @for (autor of texto.autores; track autor.coda; let ultimo = $last) {
+                  {{ nombreAutor(autor) }}@if (!ultimo) {, }
+                } @empty {
+                  Sin autores
+                }
+              </small>
+            </td>
+            <td>{{ texto.area.nombre }}</td>
+            <td>{{ texto.editorial.nombre }}</td>
+            <td>
+              {{ nombresTipos(texto) }}
+              @if (tieneDocumento(texto)) {
+                <i class="bi bi-file-earmark-pdf text-danger ms-1" title="Tiene documento digital"></i>
+              }
+            </td>
+            <td class="text-center">
+              @if (texto.estado === 1) {
+                <span class="badge-soft success"><i class="bi bi-hand-thumbs-up-fill"></i> Activo</span>
+              } @else {
+                <span class="badge-soft danger"><i class="bi bi-hand-thumbs-down-fill"></i> Baja</span>
+              }
+            </td>
+            <td class="text-center">
+              <button class="btn-icon icon-primary" title="Modificar" (click)="abrirModalModificar(texto.codt)">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+            </td>
+            <td class="text-center">
+              @if (texto.estado === 1) {
+                <button class="btn-icon icon-danger" title="Eliminar" (click)="eliminarDesdeBoton(texto)">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              }
+            </td>
+            <td class="text-center">
+              @if (texto.estado === 0) {
+                <button class="btn-icon icon-primary" title="Habilitar" (click)="habilitarDesdeBoton(texto)">
+                  <i class="bi bi-arrow-clockwise"></i>
+                </button>
+              }
+            </td>
+            <td class="text-center pe-4">
+              <button class="btn-icon" title="Ver / Imprimir" (click)="verTexto(texto.codt)">
+                <i class="bi bi-printer"></i>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="9" class="text-center py-5 text-muted">
+              <i class="bi bi-book d-block fs-2 mb-2"></i>
+              No se encontraron registros.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (totalPaginas() > 1) {
+    <div class="d-flex justify-content-between align-items-center px-4 py-3 border-top">
+      <small class="text-muted">Página {{ paginaActual() + 1 }} de {{ totalPaginas() }}</small>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item" [class.disabled]="paginaActual() === 0">
+            <button class="page-link" (click)="irAPagina(paginaActual() - 1)"><i class="bi bi-chevron-double-left"></i></button>
+          </li>
+          @for (pagina of paginas(); track pagina) {
+            <li class="page-item" [class.active]="pagina === paginaActual()">
+              <button class="page-link" (click)="irAPagina(pagina)">{{ pagina + 1 }}</button>
+            </li>
+          }
+          <li class="page-item" [class.disabled]="paginaActual() >= totalPaginas() - 1">
+            <button class="page-link" (click)="irAPagina(paginaActual() + 1)"><i class="bi bi-chevron-double-right"></i></button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  }
+</div>
+
+@if (modoModal()) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title">{{ modoModal() === 'nuevo' ? 'Adicionar Nuevo Texto..' : 'Modificar Datos del Texto..' }}</h5>
+            <small class="text-muted">Los campos con * son obligatorios</small>
+          </div>
+          <button type="button" class="btn-close" (click)="cerrarModal()"></button>
+        </div>
+
+        <div class="modal-body">
+          <form [formGroup]="form">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label">Título *</label>
+                <input type="text" class="form-control" formControlName="titulo" maxlength="150"
+                  [class.is-invalid]="form.controls.titulo.invalid && form.controls.titulo.touched">
+              </div>
+              <div class="col-sm-4">
+                <label class="form-label">ISBN</label>
+                <input type="text" class="form-control" formControlName="isbn" maxlength="20">
+              </div>
+              <div class="col-sm-4">
+                <label class="form-label">Edición</label>
+                <input type="number" min="1" class="form-control" formControlName="edicion">
+              </div>
+              <div class="col-sm-4">
+                <label class="form-label">Fecha Pub.</label>
+                <input type="date" class="form-control" formControlName="fechapub">
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label">Área *</label>
+                <select class="form-select" formControlName="coda"
+                  [class.is-invalid]="form.controls.coda.invalid && form.controls.coda.touched">
+                  <option [ngValue]="null" disabled>Áreas..</option>
+                  @for (area of areas(); track area.coda) {
+                    <option [ngValue]="area.coda">{{ area.nombre }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label">Editorial *</label>
+                <select class="form-select" formControlName="code"
+                  [class.is-invalid]="form.controls.code.invalid && form.controls.code.touched">
+                  <option [ngValue]="null" disabled>Editoriales..</option>
+                  @for (editorial of editoriales(); track editorial.code) {
+                    <option [ngValue]="editorial.code">{{ editorial.nombre }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label d-block">Tipo *</label>
+                <div class="d-flex flex-wrap gap-3">
+                  @for (tipo of tipos(); track tipo.codtipo) {
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" formControlName="codtipo" [id]="'tipo' + tipo.codtipo" [value]="tipo.codtipo">
+                      <label class="form-check-label" [for]="'tipo' + tipo.codtipo">
+                        {{ tipo.nombre }}
+                        @if (tipo.sw === 1) { <i class="bi bi-file-earmark-pdf text-muted" title="Requiere documento digital"></i> }
+                      </label>
+                    </div>
+                  } @empty {
+                    <small class="text-muted">No hay tipos activos.</small>
+                  }
+                </div>
+              </div>
+
+              @if (tipoSeleccionado()?.sw === 1) {
+                <div class="col-12">
+                  <div class="documento-box">
+                    <label class="form-label mb-1">Documento Digital *</label>
+                    <div class="d-flex gap-2">
+                      <input type="text" class="form-control form-control-sm" [value]="nombreDocumento()" placeholder="Seleccione un PDF" readonly>
+                      <input #inputDocumento type="file" accept="application/pdf,.pdf" class="d-none" (change)="seleccionarDocumento($event)">
+                      <button type="button" class="btn btn-soft btn-sm text-nowrap" (click)="inputDocumento.click()">
+                        <i class="bi bi-upload me-1"></i> Browse
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+
+              <div class="col-12">
+                <label class="form-label">Resumen</label>
+                <textarea class="form-control" rows="3" formControlName="resumen" maxlength="1000"></textarea>
+              </div>
+
+              <div class="col-12">
+                <div class="lista-box" formArrayName="autores">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label mb-0">Autores *</label>
+                    <button type="button" class="btn btn-soft btn-sm" (click)="agregarAutor()">
+                      <i class="bi bi-plus-lg"></i> Agregar
+                    </button>
+                  </div>
+                  @for (control of autoresArray.controls; track $index) {
+                    <div class="d-flex gap-2 mb-2">
+                      <select class="form-select form-select-sm" [formControlName]="$index"
+                        [class.is-invalid]="control.invalid && control.touched">
+                        <option [ngValue]="null" disabled>Seleccionar autor..</option>
+                        @for (autor of autores(); track autor.coda) {
+                          <option [ngValue]="autor.coda">{{ nombreAutor(autor) }}</option>
+                        }
+                      </select>
+                      <button type="button" class="btn-icon icon-danger" (click)="quitarAutor($index)" title="Quitar autor">
+                        <i class="bi bi-x-circle"></i>
+                      </button>
+                    </div>
+                  } @empty {
+                    <small class="text-muted">Sin autores. Use "Agregar".</small>
+                  }
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" (click)="guardar()">
+            {{ modoModal() === 'nuevo' ? 'Guardar' : 'Modificar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (textoVer(); as texto) {
+  <div class="modal fade show d-block modal-backdrop-app" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Datos del Texto..</h5>
+          <button type="button" class="btn-close" (click)="cerrarVer()"></button>
+        </div>
+        <div class="modal-body">
+          <div id="areaImpresionTexto">
+            <h3 class="fs-5 fw-semibold mb-1" style="margin-top: 0;">{{ texto.titulo }}</h3>
+            <small class="text-muted">Código {{ texto.codt }}</small>
+            <table class="table table-sm mt-3 detalle">
+              <tbody>
+                <tr><th>Autores</th><td>
+                  @for (autor of texto.autores; track autor.coda) { <div>{{ nombreAutor(autor) }}</div> } @empty { - }
+                </td></tr>
+                <tr><th>Área</th><td>{{ texto.area.nombre }}</td></tr>
+                <tr><th>Editorial</th><td>{{ texto.editorial.nombre }}</td></tr>
+                <tr><th>Tipo</th><td>{{ nombresTipos(texto) }}</td></tr>
+                <tr><th>ISBN</th><td>{{ texto.isbn ?? '-' }}</td></tr>
+                <tr><th>Edición</th><td>{{ texto.edicion ?? '-' }}</td></tr>
+                <tr><th>Fecha Pub.</th><td>{{ texto.fechapub ?? '-' }}</td></tr>
+                <tr><th>Estado</th><td>{{ texto.estado === 1 ? 'Activo' : 'Anulado' }}</td></tr>
+                <tr><th>Resumen</th><td>{{ texto.resumen ?? '-' }}</td></tr>
+              </tbody>
+            </table>
+            @if (tieneDocumento(texto)) {
+              <a class="btn btn-soft btn-sm" [href]="urlDocumento(texto.codt)" target="_blank" rel="noopener">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Ver documento digital
+              </a>
+            }
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" (click)="cerrarVer()">Cerrar</button>
+          <button type="button" class="btn btn-primary" (click)="imprimir()">
+            <i class="bi bi-printer me-1"></i> Imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmacion(); as dialogo) {
+  <app-confirmacion [mensaje]="dialogo.mensaje" (aceptar)="aceptarConfirmacion()" (cancelar)="cancelarConfirmacion()" />
+}

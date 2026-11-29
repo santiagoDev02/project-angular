@@ -1,0 +1,30 @@
+.resultados { list-style: none; margin: 0; padding: 0; }
+.resultados > li + li { border-top: 1px solid var(--app-border); }
+
+.resultado {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  color: inherit;
+  text-decoration: none;
+  transition: background .15s;
+}
+
+.resultado:hover { background: var(--app-hover); }
+.resultado:hover .titulo { color: var(--app-primary); }
+
+.numero {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: .5rem;
+  background: var(--app-surface-2);
+  color: var(--app-muted);
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.min-w-0 { min-width: 0; }
